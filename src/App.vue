@@ -119,3 +119,46 @@ body {
 .rbtn.acc {
   background: var(--acc);
   color: var(--paper);
+}
+</style>
+
+<style scoped>
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 14px 60px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+h1 {
+  margin: 0;
+  font: 700 2.4em 'Caveat', cursive;
+}
+.spark {
+  color: #a3262a;
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tabs a {
+  text-decoration: none;
+  color: var(--ink);
+  font: 700 13px 'Space Mono', monospace;
+  padding: 5px 12px;
+  background: #fffcf4;
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.tabs a.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+</style>
