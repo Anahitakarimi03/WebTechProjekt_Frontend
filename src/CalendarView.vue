@@ -1,14 +1,13 @@
-<script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { fetchEntries, parseIso, toIsoDate, todayIso, type Entry } from './api'
+import { useRouter } from 'vue-router'
+import { fetchEntries, toIsoDate, todayIso, type Entry } from './api'
 import { themeFor } from './themes'
 
-const props = defineProps<{ initialDate?: string }>()
-const emit = defineEmits<{ select: [date: string] }>()
+const router = useRouter()
 
-const start = parseIso(props.initialDate ?? todayIso())
-const year = ref(start.getFullYear())
-const month = ref(start.getMonth()) // 0 = Januar
+const now = new Date()
+const year = ref(now.getFullYear())
+const month = ref(now.getMonth()) // 0 = Januar
 
 const entries = ref<Entry[]>([])
 const error = ref('')
@@ -30,10 +29,8 @@ const cells = computed<(Cell | null)[]>(() => {
   const result: (Cell | null)[] = Array.from({ length: firstWeekday }, () => null)
   for (let day = 1; day <= daysInMonth; day++) {
     const iso = toIsoDate(year.value, month.value, day)
-    const tasks = entries.value
-      .filter((e) => e.dueDate === iso)
-      .sort((a, b) => Number(b.starred) - Number(a.starred))
-    result.push({ day, iso, tasks })
+const tasks = entries.value.filter((e) => e.dueDate === iso)
+result.push({ day, iso, tasks })
   }
   while (result.length % 7 !== 0) result.push(null)
   return result
@@ -43,6 +40,10 @@ function changeMonth(step: number) {
   const d = new Date(year.value, month.value + step, 1)
   year.value = d.getFullYear()
   month.value = d.getMonth()
+}
+// Klick auf einen Tag → Tagesplanung für diesen Tag öffnen
+function openDay(iso: string) {
+router.push(iso === today ? '/' : `/tag/${iso}`)
 }
 
 function goToToday() {
@@ -90,7 +91,7 @@ onMounted(async () => {
           <button
             v-if="cell"
             :class="['day', { today: cell.iso === today, past: cell.iso < today }]"
-            @click="emit('select', cell.iso)"
+            @click="openDay(cell.iso)"
           >
             <span class="num">{{ cell.day }}</span>
             <span

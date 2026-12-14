@@ -89,14 +89,6 @@ export function shiftDays(iso: string, days: number): string {
   return toIsoDate(date.getFullYear(), date.getMonth(), date.getDate())
 }
 
-/** Kalenderwoche nach ISO 8601 */
-export function isoWeek(iso: string): number {
-  const date = parseIso(iso)
-  const thursday = new Date(date)
-  thursday.setDate(date.getDate() + 3 - ((date.getDay() + 6) % 7))
-  const firstThursday = new Date(thursday.getFullYear(), 0, 4)
-  return 1 + Math.round(((thursday.getTime() - firstThursday.getTime()) / 86400000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7)
-}
 
 /** "14:00:00" → "14:00" */
 export function shortTime(time: string | null): string {

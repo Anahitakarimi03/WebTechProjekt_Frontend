@@ -1,50 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import CalendarView from './CalendarView.vue'
-import DayView from './DayView.vue'
-import Planner from './Planner.vue'
-import { todayIso } from './api'
-
-type View = 'day' | 'calendar' | 'list'
-
-const view = ref<View>('day')
-const selectedDate = ref<string>(todayIso())
-
-// Einfaches Routing über den #-Teil der URL,
-// damit der Zurück-Button im Browser funktioniert:
-//   (leer) oder #/        → Tagesplanung für heute
-//   #/tag/2026-12-12      → Tagesplanung für diesen Tag
-//   #/kalender            → Monatskalender
-//   #/liste               → alle Aufgaben
-function readHash() {
-  const hash = window.location.hash
-  const dayMatch = hash.match(/^#\/tag\/(\d{4}-\d{2}-\d{2})$/)
-  if (dayMatch) {
-    selectedDate.value = dayMatch[1]!
-    view.value = 'day'
-  } else if (hash === '#/kalender') {
-    view.value = 'calendar'
-  } else if (hash === '#/liste') {
-    view.value = 'list'
-  } else {
-    selectedDate.value = todayIso()
-    view.value = 'day'
-  }
-}
-
-function openDay(date: string) {
-  window.location.hash = date === todayIso() ? '#/' : `#/tag/${date}`
-}
-
-function openCalendar() {
-  window.location.hash = '#/kalender'
-}
-
-onMounted(() => {
-  readHash()
-  window.addEventListener('hashchange', readHash)
-})
-onBeforeUnmount(() => window.removeEventListener('hashchange', readHash))
+// Die Seiten selbst stehen in src/router/index.ts,
+// hier wird nur der Kopf mit den Tabs angezeigt.
 </script>
 
 <template>
@@ -52,15 +8,14 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', readHash))
     <header class="header">
       <h1>My DailyPlanner <span class="spark">✦</span></h1>
       <nav class="tabs">
-        <a href="#/" :class="{ active: view === 'day' }">Heute</a>
-        <a href="#/kalender" :class="{ active: view === 'calendar' }">Kalender</a>
-        <a href="#/liste" :class="{ active: view === 'list' }">Alle Aufgaben</a>
+        <RouterLink to="/">Heute</RouterLink>
+        <RouterLink to="/kalender">Kalender</RouterLink>
+        <RouterLink to="/liste">Alle Aufgaben</RouterLink>
       </nav>
     </header>
 
-    <DayView v-if="view === 'day'" :date="selectedDate" @calendar="openCalendar" @change="openDay" />
-    <CalendarView v-else-if="view === 'calendar'" :initial-date="selectedDate" @select="openDay" />
-    <Planner v-else />
+    <!-- hier zeigt der Router die passende Seite an -->
+    <RouterView />
   </main>
 </template>
 
