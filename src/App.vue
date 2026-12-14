@@ -112,7 +112,7 @@ h1 {
   border: 2.5px solid var(--ink);
   box-shadow: 3px 3px 0 var(--ink);
 }
-.tabs a.active {
+.tabs a.router-link-exact-active {
   background: var(--ink);
   color: var(--paper);
 }
