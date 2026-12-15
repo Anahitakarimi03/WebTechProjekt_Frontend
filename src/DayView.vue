@@ -1,4 +1,5 @@
 <script setup lang="ts">
+
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -15,6 +16,7 @@ import {
   type Entry,
 } from './api'
 import { themeFor } from './themes'
+
 
 // Das Datum kommt vom Router (siehe router/index.ts)
 const props = defineProps<{ date: string }>()
