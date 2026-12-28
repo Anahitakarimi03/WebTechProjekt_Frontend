@@ -1,42 +1,28 @@
-// Retro-Journal: Schwarz + Creme, dazu EINE Akzentfarbe pro Jahreszeit
-//   Winter: Rot · Frühling: Rosa · Sommer: Orange · Herbst: Senf
+// Retro-Look: jeder Monat hat seine eigene Farbe.
+// Farbe ändern = einfach hier den Wert austauschen.
 
 export type Season = 'Winter' | 'Frühling' | 'Sommer' | 'Herbst'
 
 export interface MonthTheme {
   name: string
   season: Season
-  accent: string // kräftige Akzentfarbe
-  accentSoft: string // helle Variante für Hintergründe
+  ground: string // Hintergrund der Kalenderseite
 }
 
-const ACCENTS: Record<Season, { accent: string; accentSoft: string }> = {
-  Winter: { accent: '#a3262a', accentSoft: '#f3dcd8' },
-  Frühling: { accent: '#c2557a', accentSoft: '#f7dfe7' },
-  Sommer: { accent: '#d2622a', accentSoft: '#fbe3d2' },
-  Herbst: { accent: '#a8791c', accentSoft: '#f3e6c4' },
-}
-
-const MONTHS: [string, Season][] = [
-  ['Januar', 'Winter'],
-  ['Februar', 'Winter'],
-  ['März', 'Frühling'],
-  ['April', 'Frühling'],
-  ['Mai', 'Frühling'],
-  ['Juni', 'Sommer'],
-  ['Juli', 'Sommer'],
-  ['August', 'Sommer'],
-  ['September', 'Herbst'],
-  ['Oktober', 'Herbst'],
-  ['November', 'Herbst'],
-  ['Dezember', 'Winter'],
+export const MONTH_THEMES: MonthTheme[] = [
+  { name: 'Januar', season: 'Winter', ground: '#8fc1e8' },
+  { name: 'Februar', season: 'Winter', ground: '#f7a1bd' },
+  { name: 'März', season: 'Frühling', ground: '#a8d5a2' },
+  { name: 'April', season: 'Frühling', ground: '#c9a6e0' },
+  { name: 'Mai', season: 'Frühling', ground: '#f58fa8' },
+  { name: 'Juni', season: 'Sommer', ground: '#f79d5c' },
+  { name: 'Juli', season: 'Sommer', ground: '#5fc4c9' },
+  { name: 'August', season: 'Sommer', ground: '#ff8a5c' },
+  { name: 'September', season: 'Herbst', ground: '#7fb8a4' },
+  { name: 'Oktober', season: 'Herbst', ground: '#f26b45' },
+  { name: 'November', season: 'Herbst', ground: '#d99abf' },
+  { name: 'Dezember', season: 'Winter', ground: '#8fd0c4' },
 ]
-
-export const MONTH_THEMES: MonthTheme[] = MONTHS.map(([name, season]) => ({
-  name,
-  season,
-  ...ACCENTS[season],
-}))
 
 export function themeFor(monthIndex: number): MonthTheme {
   return MONTH_THEMES[((monthIndex % 12) + 12) % 12] ?? MONTH_THEMES[0]!

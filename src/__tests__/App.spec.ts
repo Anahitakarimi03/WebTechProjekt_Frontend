@@ -10,6 +10,6 @@ vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
 describe('App', () => {
   it('mounts renders properly', () => {
     const wrapper = mount(App)
-    expect(wrapper.text()).toContain('My DailyPlanner')
+    expect(wrapper.find('h1').text()).toBe('On Track')
   })
 })

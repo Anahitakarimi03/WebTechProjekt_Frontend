@@ -165,7 +165,7 @@ onMounted(loadEntries)
 </script>
 
 <template>
-  <section class="card card-sheet">
+  <section class="card-sheet box-card">
     <!-- Neue Aufgabe -->
     <form class="add-form" @submit.prevent="saveEntry">
       <input v-model="nameField" class="add-name" placeholder="Was steht an? ✏️" />
@@ -244,31 +244,20 @@ onMounted(loadEntries)
 </template>
 
 <style scoped>
-/* Retro-Look: Papier, schwarze Linien, harte Schatten */
-.card {
-  color: var(--ink);
-  padding: 24px;
-  border: 3px solid var(--ink);
-  box-shadow: 8px 8px 0 var(--ink);
+.card-sheet {
+  --ground: var(--pink);
+  --arc1: var(--red);
+  --arc2: var(--orange);
+  --arc3: var(--mint);
 }
-
-input,
-select,
-button {
-  font: inherit;
-  color: inherit;
-}
-
 input,
 select {
-  border: 2.5px solid var(--ink);
-  padding: 8px 10px;
-  background: #fbf8f2;
-  outline: none;
-}
-input:focus,
-select:focus {
-  box-shadow: 3px 3px 0 var(--ink);
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
 }
 
 /* Formular */
@@ -278,160 +267,141 @@ select:focus {
   gap: 8px;
 }
 .add-name {
-  flex: 1;
-  min-width: 180px;
+  flex: 1 1 200px;
+  min-width: 0;
 }
 .btn-add {
-  font: 700 13px 'Space Mono', monospace;
-  border: 2.5px solid var(--ink);
-  background: var(--ink);
-  color: #fbf8f2;
-  padding: 8px 16px;
-  cursor: pointer;
-  box-shadow: 3px 3px 0 #a3262a;
+  min-height: 44px;
+  padding: 6px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--orange);
+  font-weight: 900;
 }
-.btn-add:active {
-  transform: translate(3px, 3px);
-  box-shadow: none;
+.btn-add:hover {
+  background: var(--mint);
 }
 
 /* Zähler */
-.stats {
+.stats,
+.chips {
   display: flex;
-  gap: 8px;
-  margin: 18px 0 10px;
   flex-wrap: wrap;
+  gap: 8px;
+}
+.stats {
+  margin: 20px 0 14px;
 }
 .stat {
-  font: 700 12px 'Space Mono', monospace;
-  padding: 2px 8px;
-  border: 2px solid var(--ink);
+  padding: 4px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 900;
 }
-.stat-open { background: #d3dfef; }
-.stat-done { background: #dcebd6; }
-.stat-overdue { background: #f2d2d2; color: #7b1e24; }
+.stat-open { background: var(--mint); }
+.stat-done { background: #fff; }
+.stat-overdue { background: var(--red); }
 
-/* Toolbar */
+/* Filter & Sortierung */
 .toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 14px;
-}
-.chips {
-  display: flex;
-  gap: 6px;
+  margin-bottom: 16px;
 }
 .chips button {
-  font: 700 12px 'Space Mono', monospace;
-  border: 2px solid var(--ink);
-  background: #fbf8f2;
-  padding: 4px 10px;
-  cursor: pointer;
+  min-height: 44px;
+  padding: 5px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 900;
 }
 .chips button.active {
   background: var(--ink);
-  color: #fbf8f2;
+  color: #fff;
 }
 .sort {
-  font: 700 12px 'Space Mono', monospace;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
-
 .info {
   text-align: center;
-  font: 700 22px 'Caveat', cursive;
   padding: 16px 0;
-}
-.info.error {
-  color: #9b2530;
 }
 
 /* Liste */
 .list {
   list-style: none;
-  padding: 0;
   margin: 0;
-  border-top: 2.5px solid var(--ink);
+  padding: 0;
 }
 .item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 6px;
-  border-bottom: 2px dashed #2b262066;
-  border-left: 6px solid transparent;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: #fff;
 }
-.prio-high { border-left-color: #9b2530; }
-.prio-medium { border-left-color: #e0a43a; }
-.prio-low { border-left-color: #6b7b3a; }
-
 .item.overdue {
-  background: #f2d2d266;
+  background: #fde3da;
 }
 .item.done {
-  opacity: 0.5;
+  background: #ece6e6;
 }
 .item.done .name {
   text-decoration: line-through;
 }
-
 .check {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--ink);
-  cursor: pointer;
+  flex: none;
+  width: 24px;
+  min-height: 24px;
+  height: 24px;
+  accent-color: var(--teal);
 }
 .text {
-  flex: 1;
+  flex: 1 1 140px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
 .name {
-  font: 700 22px / 1 'Caveat', cursive;
+  font-size: 19px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
 }
 .date {
-  font: 12px 'Space Mono', monospace;
-  opacity: 0.75;
-}
-.overdue .date {
-  color: #9b2530;
-  font-weight: 700;
-  opacity: 1;
+  font-size: 15px;
 }
 .edit-name {
-  flex: 1;
+  flex: 1 1 160px;
+  min-width: 0;
 }
-
 .badge {
-  font: 700 11px 'Space Mono', monospace;
-  padding: 1px 6px;
-  border: 2px solid var(--ink);
+  padding: 2px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 900;
 }
-.prio-high .badge { background: #f2d2d2; }
-.prio-medium .badge { background: #f6e3bd; }
-.prio-low .badge { background: #dcebd6; }
-
+.prio-high .badge { background: var(--red); }
+.prio-medium .badge { background: var(--orange); }
+.prio-low .badge { background: var(--mint); }
 .icon-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px;
   border: none;
   background: transparent;
-  font-size: 1.1em;
-  cursor: pointer;
-  padding: 4px;
-  opacity: 0.55;
-}
-.icon-btn:hover {
-  opacity: 1;
 }
 
 @media (max-width: 600px) {
-  .card {
-    padding: 14px;
-  }
   .item {
     flex-wrap: wrap;
   }

@@ -63,21 +63,19 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="sheet" :style="{ '--acc': theme.accent, '--acc-soft': theme.accentSoft }">
-    <div class="checker"></div>
-
+  <section class="sheet" :style="{ '--ground': theme.ground }">
     <div class="inner">
       <div class="topline">
-        <span class="label">{{ theme.season.toUpperCase() }}</span>
+        <span class="season">{{ theme.season }}</span>
         <div class="nav">
           <button class="rbtn" title="Vorheriger Monat" @click="changeMonth(-1)">‹</button>
-          <button class="rbtn" @click="goToToday">HEUTE</button>
+          <button class="rbtn" @click="goToToday">Heute</button>
           <button class="rbtn" title="Nächster Monat" @click="changeMonth(1)">›</button>
         </div>
       </div>
 
       <header class="head">
-        <h2 class="month-title">{{ theme.name.toUpperCase() }}</h2>
+        <h2 class="month-title">{{ theme.name }}</h2>
         <span class="year">{{ year }}</span>
       </header>
 
@@ -100,7 +98,7 @@ onMounted(async () => {
               :key="task.id"
               :class="['chip', { star: task.starred, done: task.done }]"
             >
-              {{ task.starred ? '★' : '•' }} {{ task.name }}
+              {{ task.name }}
             </span>
             <span v-if="cell.tasks.length > 3" class="more">+{{ cell.tasks.length - 3 }}</span>
           </button>
@@ -108,23 +106,17 @@ onMounted(async () => {
         </template>
       </div>
 
-      <p class="hint">✎ tippe auf einen Tag, um ihn zu planen</p>
+      <p class="hint">Tippe auf einen Tag, um ihn zu planen</p>
     </div>
   </section>
 </template>
 
 <style scoped>
+/* andere Bogenfarben als auf den übrigen Seiten */
 .sheet {
-  border: 3px solid var(--ink);
-  box-shadow: 8px 8px 0 var(--ink);
-}
-.checker {
-  height: 14px;
-  background: conic-gradient(var(--ink) 25%, transparent 0 50%, var(--ink) 0 75%, transparent 0) 0 0 / 14px 14px;
-  border-bottom: 2px solid var(--ink);
-}
-.inner {
-  padding: 18px 26px 22px;
+  --arc1: #fff;
+  --arc2: var(--pink);
+  --arc3: var(--teal);
 }
 
 /* Kopf */
@@ -133,122 +125,142 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
 }
+.season {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 900;
+}
 .nav {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 .head {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   gap: 10px;
-  margin: 14px 0 6px;
+  margin: 12px 0 20px;
 }
 .month-title {
   margin: 0;
-  font: 400 clamp(44px, 9vw, 84px) / 0.95 'Bagel Fat One', cursive;
-  color: var(--paper);
-  -webkit-text-stroke: 3px var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 6px 6px 0 var(--acc);
+  font: 400 clamp(44px, 8vw, 88px) / 1 'Bagel Fat One', cursive;
+  color: #fff;
+  text-shadow: 0.035em 0.035em 0 var(--red), 0.07em 0.07em 0 var(--teal), 0.105em 0.105em 0 var(--ink);
 }
 .year {
-  font: 700 20px 'Space Mono', monospace;
-  border: 2.5px solid var(--ink);
-  background: #fffcf4;
-  padding: 0 8px;
-  margin-bottom: 8px;
+  padding: 5px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 19px;
+  font-weight: 900;
 }
 .error {
-  color: var(--acc);
-  font-weight: 700;
+  padding: 10px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
 }
 
 /* Raster */
 .weekdays,
 .grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 4px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  overflow: hidden;
 }
 .weekdays {
-  margin: 14px 0 4px;
-  font: 700 12px 'Space Mono', monospace;
+  border-bottom: none;
+  border-radius: 28px 28px 0 0;
+  background: var(--teal);
+  color: #fff;
+  text-align: center;
+  font-weight: 900;
 }
 .weekdays span {
-  padding-left: 4px;
+  padding: 10px 0;
 }
 .grid {
-  border-left: 2.5px solid var(--ink);
-  border-top: 2.5px solid var(--ink);
-  background: rgba(255, 252, 244, 0.7);
+  gap: 3px;
+  border-top-width: 3px;
+  border-radius: 0 0 28px 28px;
+  background: var(--ink);
 }
 .day {
-  font: inherit;
-  color: inherit;
-  background: transparent;
   border: none;
-  border-right: 2.5px solid var(--ink);
-  border-bottom: 2.5px solid var(--ink);
-  min-height: 92px;
-  padding: 3px 5px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 1px;
+  gap: 4px;
+  background: #fff;
   text-align: left;
-  overflow: hidden;
-  cursor: pointer;
 }
 .day:hover {
-  background: var(--acc-soft);
+  background: #e3f4f0;
 }
 .day.empty {
-  cursor: default;
-  background: repeating-linear-gradient(45deg, transparent 0 6px, rgba(31, 27, 23, 0.12) 6px 7px);
+  background: var(--ground);
 }
 .num {
-  font: 700 13px 'Space Mono', monospace;
   align-self: flex-start;
+  box-sizing: border-box;
+  min-width: 30px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 900;
 }
 .day.past .num {
-  opacity: 0.45;
+  opacity: 0.65;
 }
 .day.today .num {
-  background: var(--acc);
-  color: var(--paper);
-  padding: 0 5px;
-  opacity: 1;
+  background: var(--red);
 }
 .chip {
-  font: 700 17px / 1.1 'Caveat', cursive;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--orange);
+  font-size: 14px;
+  font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .chip.star {
-  color: var(--acc);
+  background: var(--pink);
 }
 .chip.done {
+  background: #ece6e6;
   text-decoration: line-through;
-  opacity: 0.45;
 }
 .more {
-  font: 700 11px 'Space Mono', monospace;
+  padding-left: 9px;
+  font-size: 14px;
 }
 .hint {
-  text-align: center;
-  margin: 12px 0 0;
-  font: 700 20px 'Caveat', cursive;
+  margin: 24px 0 0;
 }
 
 @media (max-width: 600px) {
-  .inner { padding: 14px 10px; }
-  .day { min-height: 54px; padding: 2px 3px; }
-  .chip, .more { display: none; }
-  .day:has(.chip)::after {
-    content: '●';
-    font-size: 10px;
-    color: var(--acc);
+  .day {
+    min-height: 60px;
+    padding: 3px;
+  }
+  /* auf dem Handy nur ein Farbstreifen statt Text */
+  .chip {
+    height: 8px;
+    padding: 0;
+    font-size: 0;
+  }
+  .more {
+    display: none;
   }
 }
 </style>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -15,8 +14,6 @@ import {
   updateEntry,
   type Entry,
 } from './api'
-import { themeFor } from './themes'
-
 
 // Das Datum kommt vom Router (siehe router/index.ts)
 const props = defineProps<{ date: string }>()
@@ -32,8 +29,9 @@ const HABITS = [
 // ---------- Datum ----------
 const today = todayIso()
 const isToday = computed(() => props.date === today)
-const theme = computed(() => themeFor(parseIso(props.date).getMonth()))
-const weekdayName = computed(() => parseIso(props.date).toLocaleDateString('de-DE', { weekday: 'long' }))
+const weekdayName = computed(() =>
+  parseIso(props.date).toLocaleDateString('de-DE', { weekday: 'long' }),
+)
 const dateText = computed(() => formatDate(props.date))
 
 // "2026-12-13" → "13.12.2026"
@@ -79,6 +77,10 @@ const dayTasks = computed(() => entries.value.filter((e) => e.dueDate === props.
 const top3 = computed(() => dayTasks.value.filter((e) => e.starred))
 const otherTasks = computed(() => dayTasks.value.filter((e) => !e.starred))
 const doneCount = computed(() => dayTasks.value.filter((e) => e.done).length)
+// Fortschritt in Prozent für den Balken oben
+const progress = computed(() =>
+  dayTasks.value.length === 0 ? 0 : (doneCount.value / dayTasks.value.length) * 100,
+)
 
 // Zeitplan: alle Aufgaben mit Uhrzeit, nach Uhrzeit sortiert
 const schedule = computed(() =>
@@ -163,42 +165,45 @@ async function savePlan() {
 </script>
 
 <template>
-  <section class="book" :style="{ '--acc': theme.accent, '--acc-soft': theme.accentSoft }">
-    <!-- ================= LINKE SEITE ================= -->
-    <div class="page left">
-      <div class="checker"></div>
-
-      <div class="nav">
-        <RouterLink to="/kalender" class="rbtn">‹ Kalender</RouterLink>
-        <div class="nav-right">
-          <button v-if="!isToday" class="rbtn acc" @click="goToDay(today)">HEUTE</button>
-          <button class="rbtn" title="Vorheriger Tag" @click="goToDay(shiftDays(date, -1))">‹</button>
-          <button class="rbtn" title="Nächster Tag" @click="goToDay(shiftDays(date, 1))">›</button>
-        </div>
+  <section class="book">
+    <!-- ================= KOPF ================= -->
+    <div class="nav">
+      <RouterLink to="/kalender" class="rbtn">‹ Kalender</RouterLink>
+      <div class="nav-right">
+        <button v-if="!isToday" class="rbtn acc" @click="goToDay(today)">Heute</button>
+        <button class="rbtn" title="Vorheriger Tag" @click="goToDay(shiftDays(date, -1))">‹</button>
+        <button class="rbtn" title="Nächster Tag" @click="goToDay(shiftDays(date, 1))">›</button>
       </div>
+    </div>
+    <header class="head box-card">
+      <h2 class="weekday">{{ weekdayName }}</h2>
+      <p class="subline">{{ dateText }}</p>
+      <div class="mood">
+        <span class="mini-label">Stimmung</span>
+        <button
+          v-for="m in MOODS"
+          :key="m"
+          :class="['mood-btn', { on: mood === m }]"
+          @click="setMood(m)"
+        >
+          {{ m }}
+        </button>
+      </div>
+      <!-- Fortschritt -->
+      <div v-if="dayTasks.length > 0" class="progress">
+        <span>{{ doneCount }} von {{ dayTasks.length }} erledigt</span>
+        <div class="bar"><div class="bar-fill" :style="{ width: progress + '%' }"></div></div>
+      </div>
+    </header>
 
-      <header class="head">
-        <h2 class="weekday">{{ weekdayName.toUpperCase() }}</h2>
-        <p class="subline">{{ dateText }}</p>
-        <div class="mood">
-          <span class="mini-label">STIMMUNG</span>
-          <button
-            v-for="m in MOODS"
-            :key="m"
-            :class="['mood-btn', { on: mood === m }]"
-            @click="setMood(m)"
-          >
-            {{ m }}
-          </button>
-        </div>
-      </header>
-
+    <!-- ================= LINKE SEITE ================= -->
+    <div class="page left box-card">
       <p v-if="loading" class="info">Lade deinen Tag … 🐌</p>
       <p v-else-if="error" class="info error">{{ error }}</p>
 
       <template v-else>
         <!-- Top 3 -->
-        <h3 class="label acc">★ TOP 3</h3>
+        <h3 class="label acc">Top 3</h3>
         <div v-for="(t, i) in top3" :key="t.id" :class="['card', { done: t.done }]">
           <span class="num">{{ i + 1 }}</span>
           <span class="text">{{ t.name }}</span>
@@ -206,17 +211,21 @@ async function savePlan() {
           <button class="icon star" title="Stern entfernen" @click="toggleStar(t)">★</button>
           <button class="box" @click="toggleDone(t)">{{ t.done ? '✓' : '' }}</button>
         </div>
-        <p v-if="top3.length === 0" class="empty">markiere bis zu 3 Aufgaben mit ☆ – sie landen dann hier</p>
+        <p v-if="top3.length === 0" class="empty">
+          markiere bis zu 3 Aufgaben mit ☆ – sie landen dann hier
+        </p>
 
         <!-- Weitere Aufgaben -->
-        <h3 class="label">AUFGABEN</h3>
+        <h3 class="label">Aufgaben</h3>
         <ul class="tasks">
           <li v-for="t in otherTasks" :key="t.id" :class="['task', { done: t.done }]">
-            <button class="sig" @click="toggleDone(t)">{{ t.done ? '×' : '•' }}</button>
+            <button class="sig" @click="toggleDone(t)">{{ t.done ? '✓' : '' }}</button>
             <span class="text">{{ t.name }}</span>
             <span v-if="t.time" class="time">{{ shortTime(t.time) }}</span>
             <button class="icon" title="zu den Top 3" @click="toggleStar(t)">☆</button>
-            <button class="icon small" title="auf morgen" @click="moveTo(t, shiftDays(date, 1))">› morgen</button>
+            <button class="icon small" title="auf morgen" @click="moveTo(t, shiftDays(date, 1))">
+              › morgen
+            </button>
             <button class="icon" title="löschen" @click="removeTask(t)">🗑</button>
           </li>
         </ul>
@@ -225,22 +234,25 @@ async function savePlan() {
         <form class="add" @submit.prevent="addTask">
           <input v-model="newName" class="add-input" placeholder="+ neue Aufgabe …" />
           <input v-model="newTime" type="time" class="time-input" title="Uhrzeit (optional)" />
-          <button type="button" :class="['rbtn', 'star-btn', { on: newStar }]" @click="newStar = !newStar">
+          <button
+            type="button"
+            :class="['rbtn', 'star-btn', { on: newStar }]"
+            @click="newStar = !newStar"
+          >
             {{ newStar ? '★' : '☆' }}
           </button>
           <button type="submit" class="rbtn">+</button>
         </form>
-        <p class="key">• OFFEN × ERLEDIGT ☆ TOP 3 · Uhrzeit ist optional</p>
 
         <!-- Von gestern übrig -->
         <template v-if="leftovers.length > 0">
-          <h3 class="label">VON GESTERN ÜBRIG · {{ leftovers.length }}</h3>
+          <h3 class="label">Noch offen · {{ leftovers.length }}</h3>
           <div class="coupon">
             <div v-for="t in leftovers" :key="t.id" class="left-row">
-              <span class="text">• {{ t.name }}</span>
+              <span class="text">{{ t.name }}</span>
               <span class="since">vom {{ formatDate(t.dueDate!) }}</span>
-              <button class="pill" @click="moveTo(t, today)">HEUTE</button>
-              <button class="pill" @click="moveTo(t, shiftDays(today, 1))">MORGEN</button>
+              <button class="pill" @click="moveTo(t, today)">Heute</button>
+              <button class="pill" @click="moveTo(t, shiftDays(today, 1))">Morgen</button>
               <button class="pill" @click="removeTask(t)">×</button>
             </div>
           </div>
@@ -250,53 +262,55 @@ async function savePlan() {
 
     <!-- ================= RECHTE SEITE ================= -->
     <div v-if="!loading && !error" class="page right">
-      <div class="checker"></div>
-
       <!-- Zeitplan -->
-      <h3 class="label" style="margin-top: 0">ZEITPLAN</h3>
-      <div class="timeline">
-        <div v-for="t in schedule" :key="t.id" :class="['event', { hi: t.starred, done: t.done }]">
-          <b>{{ shortTime(t.time) }}</b>
-          <span>{{ t.name }}</span>
+      <div class="box-card pink">
+        <h3 class="label">Zeitplan</h3>
+        <div class="timeline">
+          <div
+            v-for="t in schedule"
+            :key="t.id"
+            :class="['event', { hi: t.starred, done: t.done }]"
+          >
+            <b>{{ shortTime(t.time) }}</b>
+            <span>{{ t.name }}</span>
+          </div>
+          <p v-if="schedule.length === 0" class="empty">
+            noch keine Termine – gib einer Aufgabe eine Uhrzeit
+          </p>
         </div>
-        <p v-if="schedule.length === 0" class="empty">noch keine Termine – gib einer Aufgabe eine Uhrzeit</p>
       </div>
 
       <!-- Gewohnheiten -->
-      <h3 class="label">GEWOHNHEITEN</h3>
-      <div class="habits">
-        <template v-for="h in HABITS" :key="h.key">
-          <span class="habit-name">{{ h.label }}</span>
-          <span class="habit-boxes">
-            <button
-              v-for="n in h.max"
-              :key="n"
-              :class="['hbox', { on: (habits[h.key] ?? 0) >= n }]"
-              @click="setHabit(h.key, n)"
-            ></button>
-          </span>
-        </template>
+      <div class="box-card mint">
+        <h3 class="label">Gewohnheiten</h3>
+        <div class="habits">
+          <template v-for="h in HABITS" :key="h.key">
+            <span class="habit-name">{{ h.label }}</span>
+            <span class="habit-boxes">
+              <button
+                v-for="n in h.max"
+                :key="n"
+                :class="['hbox', { on: (habits[h.key] ?? 0) >= n }]"
+                @click="setHabit(h.key, n)"
+              ></button>
+            </span>
+          </template>
+        </div>
       </div>
 
       <!-- Notizen -->
-      <h3 class="label">NOTIZEN</h3>
-      <textarea
-        v-model="note"
-        class="note"
-        placeholder="Gedanken, Ideen, Dankbarkeit …"
-        @input="saved = false"
-      ></textarea>
+      <div class="box-card orange">
+        <h3 class="label">Notizen</h3>
+        <textarea
+          v-model="note"
+          class="note"
+          placeholder="Gedanken, Ideen, Dankbarkeit …"
+          @input="saved = false"
+        ></textarea>
 
-      <div class="save-row">
-        <button class="rbtn acc" @click="savePlan">SPEICHERN</button>
-        <span v-if="saved" class="saved">gespeichert ✓</span>
-      </div>
-
-      <!-- Stempel -->
-      <div v-if="dayTasks.length > 0" class="stamp">
-        <div>
-          <b>{{ doneCount }}/{{ dayTasks.length }}</b>
-          ERLEDIGT
+        <div class="save-row">
+          <button class="rbtn" @click="savePlan">Speichern</button>
+          <span v-if="saved" class="saved">gespeichert ✓</span>
         </div>
       </div>
     </div>
@@ -304,26 +318,30 @@ async function savePlan() {
 </template>
 
 <style scoped>
-/* ---------- Buch mit zwei Seiten ---------- */
+/* ---------- Aufteilung ---------- */
 .book {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  border: 3px solid var(--ink);
-  box-shadow: 8px 8px 0 var(--ink);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
 }
-.page {
-  position: relative;
-  padding: 0 30px 28px;
-  min-height: 720px;
+.nav,
+.head {
+  grid-column: 1 / -1;
 }
-.left {
-  border-right: 3px solid var(--ink);
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
-.checker {
-  height: 14px;
-  margin: 0 -30px 18px;
-  background: conic-gradient(var(--ink) 25%, transparent 0 50%, var(--ink) 0 75%, transparent 0) 0 0 / 14px 14px;
-  border-bottom: 2px solid var(--ink);
+.box-card.pink {
+  background: var(--pink);
+}
+.box-card.mint {
+  background: var(--mint);
+}
+.box-card.orange {
+  background: var(--orange);
 }
 
 /* ---------- Kopf ---------- */
@@ -331,135 +349,149 @@ async function savePlan() {
 .nav-right {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
-.nav a {
-  text-decoration: none;
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  gap: 6px 24px;
+  align-items: center;
+  background: var(--teal);
+  color: #fff;
 }
 .weekday {
-  margin: 14px 0 0;
-  font: 400 clamp(40px, 6.5vw, 64px) / 0.95 'Bagel Fat One', cursive;
-  color: var(--paper);
-  -webkit-text-stroke: 3px var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 5px 5px 0 var(--acc);
+  margin: 0;
+  font:
+    400 clamp(38px, 7.5vw, 84px) / 1 'Bagel Fat One',
+    cursive;
+  text-shadow:
+    0.035em 0.035em 0 var(--red),
+    0.07em 0.07em 0 var(--orange),
+    0.105em 0.105em 0 var(--ink);
 }
 .subline {
-  margin: 8px 0 0;
-  font: 700 12px 'Space Mono', monospace;
-  letter-spacing: 0.08em;
+  grid-column: 1;
+  margin: 10px 0 0;
 }
 .mood {
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 .mini-label {
-  font: 700 11px 'Space Mono', monospace;
+  width: 100%;
+  font-weight: 900;
 }
 .mood-btn {
-  width: 32px;
-  height: 32px;
-  border: 2.5px solid var(--ink);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 3px solid var(--ink);
   border-radius: 50%;
-  background: transparent;
-  font-size: 16px;
-  filter: grayscale(1);
-  opacity: 0.4;
-  cursor: pointer;
+  background: #fff;
+  font-size: 20px;
 }
 .mood-btn.on {
-  filter: none;
-  opacity: 1;
-  box-shadow: 2px 2px 0 var(--acc);
+  background: var(--pink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.progress {
+  grid-column: 2;
+  grid-row: 2;
+  font-weight: 900;
+}
+.bar {
+  height: 20px;
+  margin-top: 5px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--orange);
+  transition: width 0.3s;
 }
 
 /* ---------- Allgemein ---------- */
-.label {
-  margin: 20px 0 10px;
-}
 .info {
   text-align: center;
-  font: 700 22px 'Caveat', cursive;
-  padding: 30px 0;
-}
-.error {
-  color: var(--acc);
+  padding: 24px 0;
 }
 .empty {
   margin: 0;
-  font: 700 19px 'Caveat', cursive;
-  opacity: 0.5;
 }
 .text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .time {
-  font: 700 12px 'Space Mono', monospace;
+  font-size: 15px;
 }
 .icon {
+  min-width: 34px;
+  min-height: 40px;
+  padding: 0 4px;
   border: none;
   background: none;
-  cursor: pointer;
-  font: 700 16px 'Space Mono', monospace;
-  color: inherit;
-  padding: 0 3px;
-  opacity: 0.5;
-}
-.icon:hover {
-  opacity: 1;
 }
 .icon.small {
-  font-size: 11px;
+  font-size: 15px;
 }
-.icon.star {
-  color: var(--acc);
-  opacity: 1;
+.done .text,
+.event.done span {
+  text-decoration: line-through;
 }
 
 /* ---------- Top 3 ---------- */
 .card {
   display: flex;
   align-items: center;
-  gap: 10px;
-  border: 2.5px solid var(--ink);
-  background: #fffcf4;
-  box-shadow: 3px 3px 0 var(--ink);
-  padding: 3px 10px;
-  margin-bottom: 9px;
-  font: 700 24px / 1.35 'Caveat', cursive;
+  gap: 12px;
+  min-height: 58px;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: var(--pink);
+  font-size: 19px;
+  font-weight: 900;
+}
+.card:nth-of-type(2) {
+  background: var(--mint);
+}
+.card:nth-of-type(3) {
+  background: var(--orange);
 }
 .num {
-  font: 400 22px 'Bagel Fat One', cursive;
-  color: var(--acc);
-  -webkit-text-stroke: 1.5px var(--ink);
-  paint-order: stroke fill;
-  width: 20px;
+  font:
+    400 24px 'Bagel Fat One',
+    cursive;
 }
-.box {
-  width: 22px;
-  height: 22px;
-  border: 2.5px solid var(--ink);
-  background: transparent;
-  font: 700 14px 'Space Mono', monospace;
-  cursor: pointer;
+.box,
+.sig {
+  flex: none;
+  width: 32px;
+  height: 32px;
   padding: 0;
-}
-.card.done .box {
-  background: var(--ink);
-  color: var(--paper);
-}
-.done .text,
-.event.done span {
-  text-decoration: line-through;
-  text-decoration-color: var(--acc);
-  text-decoration-thickness: 2.5px;
-  opacity: 0.55;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  line-height: 1;
 }
 
 /* ---------- Aufgaben ---------- */
+.card + .label,
+.empty + .label,
+.add + .label {
+  margin-top: 24px;
+}
 .tasks {
   list-style: none;
   margin: 0;
@@ -467,204 +499,128 @@ async function savePlan() {
 }
 .task {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  border-bottom: 2px dotted rgba(31, 27, 23, 0.35);
-  padding: 2px 0;
-  font: 700 23px / 1.35 'Caveat', cursive;
-}
-.sig {
-  width: 18px;
-  border: none;
-  background: none;
-  font: 700 18px 'Space Mono', monospace;
-  cursor: pointer;
-  padding: 0;
-  color: inherit;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  border-bottom: 3px dotted var(--ink);
+  font-weight: 800;
 }
 .task.done .sig {
-  color: var(--acc);
+  background: var(--mint);
 }
 
 /* ---------- Neue Aufgabe ---------- */
 .add {
   display: flex;
-  gap: 6px;
-  margin-top: 10px;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.add-input,
+.time-input {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
 }
 .add-input {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
-  border: none;
-  border-bottom: 2px solid var(--ink);
-  background: transparent;
-  font: 700 21px 'Caveat', cursive;
-  padding: 2px 4px;
-  outline: none;
-}
-.time-input {
-  font: 700 12px 'Space Mono', monospace;
-  border: 2px solid var(--ink);
-  background: #fffcf4;
-  padding: 2px 4px;
-}
-.star-btn {
-  color: var(--acc);
 }
 .star-btn.on {
-  background: var(--acc);
-  color: var(--paper);
-}
-.key {
-  margin: 8px 0 0;
-  font: 10px 'Space Mono', monospace;
-  opacity: 0.6;
+  background: var(--pink);
 }
 
-/* ---------- Von gestern übrig ---------- */
-.coupon {
-  border: 2.5px dashed var(--ink);
-  padding: 8px 10px;
-}
+/* ---------- Noch offen ---------- */
 .left-row {
   display: flex;
   align-items: center;
-  gap: 5px;
   flex-wrap: wrap;
-  font: 700 21px 'Caveat', cursive;
+  gap: 8px;
+  padding: 7px 0;
 }
 .since {
-  font: 11px 'Space Mono', monospace;
-  opacity: 0.65;
+  font-size: 15px;
 }
 .pill {
-  font: 700 10px 'Space Mono', monospace;
-  border: 2px solid var(--ink);
-  background: #fffcf4;
-  padding: 1px 6px;
-  cursor: pointer;
+  min-height: 36px;
+  padding: 3px 13px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 900;
 }
 
 /* ---------- Zeitplan ---------- */
-.timeline {
-  border-left: 3px solid var(--ink);
-  margin-left: 52px;
-  padding-left: 16px;
-}
 .event {
-  position: relative;
+  display: flex;
+  gap: 12px;
   margin: 8px 0;
-  font: 700 23px 'Caveat', cursive;
 }
 .event b {
-  position: absolute;
-  left: -72px;
-  top: 6px;
-  font: 700 12px 'Space Mono', monospace;
-}
-.event::before {
-  content: '';
-  position: absolute;
-  left: -24px;
-  top: 10px;
-  width: 12px;
-  height: 12px;
-  background: var(--paper);
-  border: 3px solid var(--ink);
-}
-.event.hi::before {
-  background: var(--acc);
+  font-weight: 900;
 }
 
 /* ---------- Gewohnheiten ---------- */
 .habits {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 6px 14px;
-  align-items: center;
+  gap: 12px 14px;
 }
 .habit-name {
-  font: 700 22px 'Caveat', cursive;
+  font-weight: 900;
 }
 .habit-boxes {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 .hbox {
-  width: 20px;
-  height: 20px;
-  border: 2.5px solid var(--ink);
-  background: transparent;
-  cursor: pointer;
+  width: 24px;
+  height: 24px;
   padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 7px;
+  background: #fff;
 }
 .hbox.on {
-  background: var(--ink);
+  background: var(--red);
 }
 
 /* ---------- Notizen ---------- */
 .note {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
-  min-height: 140px;
+  min-height: 110px;
+  padding: 11px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
   resize: vertical;
-  border: none;
-  outline: none;
-  background: repeating-linear-gradient(transparent 0 29px, rgba(31, 27, 23, 0.3) 29px 30px);
-  font: 700 22px / 30px 'Caveat', cursive;
-  padding: 0 2px;
 }
 .save-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 10px;
-}
-.saved {
-  font: 700 12px 'Space Mono', monospace;
+  margin-top: 12px;
 }
 
-/* ---------- Stempel ---------- */
-.stamp {
-  position: absolute;
-  right: 26px;
-  bottom: 24px;
-  width: 110px;
-  height: 110px;
-  border: 3px solid var(--acc);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  color: var(--acc);
-  font: 700 11px / 1.3 'Space Mono', monospace;
-  transform: rotate(-12deg);
-  opacity: 0.85;
-}
-.stamp b {
-  display: block;
-  font: 400 26px 'Bagel Fat One', cursive;
-}
-
-/* ---------- Handy: Seiten untereinander ---------- */
+/* ---------- Handy: alles untereinander ---------- */
 @media (max-width: 760px) {
-  .book {
+  .book,
+  .head {
     grid-template-columns: minmax(0, 1fr);
   }
-  .left {
-    border-right: none;
-    border-bottom: 3px solid var(--ink);
-  }
-  .page {
-    min-height: 0;
-    padding: 0 16px 22px;
-  }
-  .checker {
-    margin: 0 -16px 16px;
-  }
-  .right {
-    padding-bottom: 150px;
+  .left,
+  .right,
+  .mood,
+  .progress {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 </style>

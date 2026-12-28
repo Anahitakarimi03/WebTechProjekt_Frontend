@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import DayView from '../DayView.vue'
 import CalendarView from '../CalendarView.vue'
+import FokusView from '../FokusView.vue'
 import Planner from '../Planner.vue'
 import { todayIso } from '../api'
 
@@ -15,6 +16,7 @@ const router = createRouter({
     { path: '/tag/:date', component: DayView, props: true },
     { path: '/kalender', component: CalendarView },
     { path: '/liste', component: Planner },
+    { path: '/fokus', component: FokusView },
   ],
 })
 
